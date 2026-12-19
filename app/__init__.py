@@ -17,6 +17,10 @@ def create_app(url_bd: str | None = None) -> Flask:
     from app.menu_inicial import cargar_si_vacio
     cargar_si_vacio(repositorio)
 
+    # Adaptador de impresión: simulado; IMPRESORA_FALLA=1 lo pone en falla para demostrar CP-08.
+    from app.facturacion import ImpresoraSimulada
+    app.config["IMPRESORA"] = ImpresoraSimulada(falla=os.environ.get("IMPRESORA_FALLA") == "1")
+
     from app.rutas import bp
     app.register_blueprint(bp)
     return app

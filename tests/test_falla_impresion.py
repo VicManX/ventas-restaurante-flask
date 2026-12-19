@@ -79,3 +79,13 @@ def test_reintentar_impresion_desde_la_tableta(app, cliente):
     app.config["IMPRESORA"].falla = False
     respuesta = cliente.post("/comprobantes/1/reimprimir", follow_redirects=True)
     assert "Impreso" in respuesta.get_data(as_text=True)
+
+
+def test_la_impresora_en_falla_se_configura_por_variable_de_entorno(monkeypatch):
+    """Permite demostrar CP-08 desde la aplicación en ejecución (IMPRESORA_FALLA=1)."""
+    from app import create_app
+    monkeypatch.setenv("IMPRESORA_FALLA", "1")
+    aplicacion = create_app("sqlite://")
+    assert aplicacion.config["IMPRESORA"].falla is True
+    monkeypatch.delenv("IMPRESORA_FALLA")
+    assert create_app("sqlite://").config["IMPRESORA"].falla is False
