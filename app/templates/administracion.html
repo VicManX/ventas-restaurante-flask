@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Terminal de gerencia: mesas y camareros</h2>
+<form method="post" action="{{ url_for('ventas.configurar_mesas') }}">
+  <label>Número de mesas <input name="numero_mesas" type="number" min="1" value="{{ mesas|length or '' }}"></label>
+  <button type="submit">Configurar</button>
+</form>
+<p>Mesas configuradas: {% for m in mesas %}{{ m.numero }}{% if not loop.last %}, {% endif %}{% else %}ninguna{% endfor %}</p>
+<h3>Asignar camarero (datos de RR. HH.)</h3>
+<form method="post" action="{{ url_for('ventas.asignar_mesa') }}">
+  <label>Mesa <input name="mesa" type="number" min="1" required></label>
+  <label>DNI <input name="camarero_dni" required></label>
+  <label>Inicio <input name="inicio" type="datetime-local" required></label>
+  <label>Fin <input name="fin" type="datetime-local" required></label>
+  <button type="submit">Asignar</button>
+</form>
+<table>
+  <tr><th>Mesa</th><th>Camarero</th><th>DNI</th><th>Inicio</th><th>Fin</th></tr>
+  {% for a in asignaciones %}
+  <tr><td>{{ a.mesa }}</td><td>{{ a.camarero_nombre }}</td><td>{{ a.camarero_dni }}</td>
+      <td>{{ a.inicio.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ a.fin.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
