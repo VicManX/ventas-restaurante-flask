@@ -73,3 +73,12 @@ def ver_comprobante(comprobante_id: int):
         return render_template("error.html", mensaje="El comprobante no existe."), 404
     pedido = servicio().obtener_pedido(comprobante.pedido_id)
     return render_template("comprobante.html", comprobante=comprobante, pedido=pedido)
+
+
+@bp.post("/comprobantes/<int:comprobante_id>/reimprimir")
+def reimprimir(comprobante_id: int):
+    try:
+        facturacion().reintentar_impresion(comprobante_id)
+    except ReglaDeNegocioError as e:
+        return render_template("error.html", mensaje=str(e)), 404
+    return redirect(url_for("ventas.ver_comprobante", comprobante_id=comprobante_id))
