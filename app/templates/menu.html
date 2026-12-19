@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Menú (tableta del camarero)</h2>
+<form method="post" action="{{ url_for('ventas.registrar_pedido') }}">
+  <p><label>Mesa <input name="mesa" type="number" min="1" required></label>
+     <label>DNI del camarero <input name="camarero_dni" required></label></p>
+  <table>
+    <tr><th>Código</th><th>Producto</th><th>Precio (S/)</th><th>Preparación</th><th>Cantidad</th></tr>
+    {% for p in productos %}
+    <tr><td>{{ p.codigo }}</td><td>{{ p.nombre }}</td><td>{{ '%.2f' % p.precio }}</td>
+        <td>{{ 'Cocina' if p.requiere_preparacion else 'Almacén' }}</td>
+        <td><input name="cantidad_{{ p.codigo }}" type="number" min="0" value=""></td></tr>
+    {% endfor %}
+  </table>
+  <p><button type="submit">Registrar pedido</button></p>
+</form>
+{% endblock %}

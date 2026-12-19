@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ventas — Restaurante</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+  <header><h1>Sabores del Valle · Ventas</h1>
+    <nav><a href="{{ url_for('ventas.menu') }}">Menú y pedido</a></nav></header>
+  <main>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Pedido N.º {{ pedido.id }} — mesa {{ pedido.mesa }}</h2>
+<p>Camarero (DNI): {{ pedido.camarero_dni }} · Hora: {{ pedido.fecha_hora.strftime('%Y-%m-%d %H:%M') }} · Estado: {{ pedido.estado }}</p>
+<table>
+  <tr><th>Producto</th><th>Cantidad</th><th>Precio aplicado</th><th>Importe</th><th>Estado</th></tr>
+  {% for d in pedido.detalles %}
+  <tr><td>{{ d.nombre }}</td><td>{{ d.cantidad }}</td><td>{{ '%.2f' % d.precio_unitario }}</td>
+      <td>{{ '%.2f' % d.importe() }}</td><td>{{ d.estado }}</td></tr>
+  {% endfor %}
+</table>
+<p class="total">Presupuesto inicial: S/ {{ '%.2f' % pedido.importe_inicial() }}</p>
+{% endblock %}
