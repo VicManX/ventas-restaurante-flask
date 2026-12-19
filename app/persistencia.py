@@ -160,6 +160,16 @@ class Repositorio:
             filas = sesion.scalars(select(ComprobanteEntidad).order_by(ComprobanteEntidad.id))
             return [self._a_comprobante(f) for f in filas]
 
+    def ventas_por_mesa(self, inicio: datetime, fin: datetime) -> list[tuple[int, Decimal]]:
+        """Pares (mesa, total) de los comprobantes emitidos en el periodo (RF-06)."""
+        with Session(self.motor) as sesion:
+            consulta = (select(PedidoEntidad.mesa, ComprobanteEntidad.total)
+                        .join(PedidoEntidad, PedidoEntidad.id == ComprobanteEntidad.pedido_id)
+                        .where(ComprobanteEntidad.fecha_hora >= inicio,
+                               ComprobanteEntidad.fecha_hora <= fin)
+                        .order_by(PedidoEntidad.mesa, ComprobanteEntidad.id))
+            return [(mesa, Decimal(total)) for mesa, total in sesion.execute(consulta)]
+
     # --- mesas y asignaciones (RF-05) ---
     def guardar_mesas(self, mesas) -> None:
         with Session(self.motor) as sesion:
