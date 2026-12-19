@@ -4,6 +4,7 @@ from datetime import datetime
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
 from app.dominio import ReglaDeNegocioError
+from app.facturacion import ImpresoraSimulada, ServicioFacturacion
 from app.servicios import ServicioVentas
 
 bp = Blueprint("ventas", __name__)
@@ -12,6 +13,12 @@ bp = Blueprint("ventas", __name__)
 def servicio() -> ServicioVentas:
     return ServicioVentas(current_app.config["REPOSITORIO"],
                           current_app.config.get("RELOJ", datetime.now))
+
+
+def facturacion() -> ServicioFacturacion:
+    impresora = current_app.config.setdefault("IMPRESORA", ImpresoraSimulada())
+    return ServicioFacturacion(current_app.config["REPOSITORIO"], impresora,
+                               current_app.config.get("RELOJ", datetime.now))
 
 
 @bp.get("/")
@@ -48,3 +55,21 @@ def ver_pedido(pedido_id: int):
     except ReglaDeNegocioError as e:
         return render_template("error.html", mensaje=str(e)), 404
     return render_template("pedido.html", pedido=pedido)
+
+
+@bp.post("/pedidos/<int:pedido_id>/comprobante")
+def emitir_comprobante(pedido_id: int):
+    try:
+        comprobante = facturacion().emitir_comprobante(pedido_id, request.form.get("tipo", ""))
+    except ReglaDeNegocioError as e:
+        return render_template("error.html", mensaje=str(e)), 400
+    return redirect(url_for("ventas.ver_comprobante", comprobante_id=comprobante.id))
+
+
+@bp.get("/comprobantes/<int:comprobante_id>")
+def ver_comprobante(comprobante_id: int):
+    comprobante = current_app.config["REPOSITORIO"].obtener_comprobante(comprobante_id)
+    if comprobante is None:
+        return render_template("error.html", mensaje="El comprobante no existe."), 404
+    pedido = servicio().obtener_pedido(comprobante.pedido_id)
+    return render_template("comprobante.html", comprobante=comprobante, pedido=pedido)
