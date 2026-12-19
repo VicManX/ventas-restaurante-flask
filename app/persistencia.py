@@ -47,6 +47,16 @@ class DetalleEntidad(Base):
     estado: Mapped[str] = mapped_column(String(20))
 
 
+class ComprobanteEntidad(Base):
+    __tablename__ = "comprobantes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    pedido_id: Mapped[int] = mapped_column(ForeignKey("pedidos.id"), unique=True)
+    tipo: Mapped[str] = mapped_column(String(10))
+    total: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    fecha_hora: Mapped[datetime] = mapped_column(DateTime)
+    estado: Mapped[str] = mapped_column(String(20))
+
+
 def crear_motor(url: str):
     """Motor SQLAlchemy; SQLite en memoria comparte una sola conexión entre sesiones."""
     if url == "sqlite://":
@@ -108,7 +118,40 @@ class Repositorio:
             fila = sesion.get(PedidoEntidad, pedido_id)
             return self._a_pedido(fila) if fila else None
 
+    # --- comprobantes (RF-04) ---
+    def guardar_comprobante(self, comprobante):
+        from app.facturacion import Comprobante  # evita la dependencia circular
+        assert isinstance(comprobante, Comprobante)
+        with Session(self.motor) as sesion:
+            entidad = ComprobanteEntidad(pedido_id=comprobante.pedido_id, tipo=comprobante.tipo,
+                                         total=comprobante.total,
+                                         fecha_hora=comprobante.fecha_hora,
+                                         estado=comprobante.estado)
+            if comprobante.id is not None:
+                entidad.id = comprobante.id
+                entidad = sesion.merge(entidad)
+            sesion.add(entidad)
+            sesion.commit()
+            comprobante.id = entidad.id
+            return comprobante
+
+    def obtener_comprobante(self, comprobante_id: int):
+        with Session(self.motor) as sesion:
+            fila = sesion.get(ComprobanteEntidad, comprobante_id)
+            return self._a_comprobante(fila) if fila else None
+
+    def listar_comprobantes(self) -> list:
+        with Session(self.motor) as sesion:
+            filas = sesion.scalars(select(ComprobanteEntidad).order_by(ComprobanteEntidad.id))
+            return [self._a_comprobante(f) for f in filas]
+
     # --- traducción entidad → dominio ---
+    @staticmethod
+    def _a_comprobante(f: ComprobanteEntidad):
+        from app.facturacion import Comprobante
+        return Comprobante(pedido_id=f.pedido_id, tipo=f.tipo, total=Decimal(f.total),
+                           fecha_hora=f.fecha_hora, estado=f.estado, id=f.id)
+
     @staticmethod
     def _a_producto(f: ProductoEntidad) -> Producto:
         return Producto(f.codigo, f.nombre, Decimal(f.precio), f.requiere_preparacion)

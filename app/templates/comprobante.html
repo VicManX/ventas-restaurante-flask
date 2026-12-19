@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>{{ comprobante.tipo }} N.º {{ comprobante.id }} — pedido {{ pedido.id }}, mesa {{ pedido.mesa }}</h2>
+<p>Fecha: {{ comprobante.fecha_hora.strftime('%Y-%m-%d %H:%M') }} · Estado de impresión: <strong>{{ comprobante.estado }}</strong></p>
+<table>
+  <tr><th>Producto</th><th>Cantidad</th><th>Precio aplicado</th><th>Importe</th></tr>
+  {% for d in pedido.detalles %}
+  <tr><td>{{ d.nombre }}</td><td>{{ d.cantidad }}</td><td>{{ '%.2f' % d.precio_unitario }}</td><td>{{ '%.2f' % d.importe() }}</td></tr>
+  {% endfor %}
+</table>
+<p class="total">Total: S/ {{ '%.2f' % comprobante.total }}</p>
+{% if comprobante.estado == 'FallaImpresion' %}
+<form method="post" action="{{ url_for('ventas.reimprimir', comprobante_id=comprobante.id) }}">
+  <button type="submit">Reintentar impresión</button></form>
+{% endif %}
+{% endblock %}
