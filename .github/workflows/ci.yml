@@ -1,0 +1,45 @@
+# Integración continua: análisis estático, pruebas con cobertura e informe JUnit XML,
+# y prueba de integración contra PostgreSQL real (servicio del flujo).
+name: ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ventas
+          POSTGRES_PASSWORD: ventas
+          POSTGRES_DB: ventas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ventas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ventas:ventas@localhost:5432/ventas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Análisis estático (flake8)
+        run: flake8 app tests
+      - name: Pruebas con cobertura (informe JUnit XML)
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml:reports/cobertura.xml --junitxml=reports/junit.xml
+      - name: Publicar informes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-pruebas
+          path: reports/
