@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Resumen de ventas por mesa</h2>
+<form method="get" action="{{ url_for('ventas.reporte_ventas') }}">
+  <label>Inicio <input name="inicio" type="datetime-local" value="{{ inicio }}" required></label>
+  <label>Fin <input name="fin" type="datetime-local" value="{{ fin }}" required></label>
+  <button type="submit">Consultar</button>
+</form>
+{% if resumen is not none %}
+<table>
+  <tr><th>Mesa</th><th>Comprobantes</th><th>Ventas (S/)</th><th>Camareros asignados</th></tr>
+  {% for f in resumen %}
+  <tr><td>{{ f.mesa }}</td><td>{{ f.comprobantes }}</td><td>{{ '%.2f' % f.total_ventas }}</td>
+      <td>{{ f.camareros|join(', ') or '—' }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">No hay mesas configuradas.</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

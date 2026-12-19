@@ -36,7 +36,8 @@ def _preparar(repositorio):
     facturar(1, [("B01", 2)], DENTRO)              # 12.00 en mesa 1
     facturar(1, [("P02", 1)], DENTRO)              # 28.50 en mesa 1
     facturar(3, [("P01", 3)], FUERA)               # fuera del periodo: no cuenta
-    ServicioVentas(repositorio, lambda: DENTRO).registrar_pedido(3, "x", [("P01", 1)])  # sin facturar
+    # pedido sin facturar: no cuenta como venta
+    ServicioVentas(repositorio, lambda: DENTRO).registrar_pedido(3, "x", [("P01", 1)])
 
 
 def test_cp07_resumen_ordenado_por_mesa_con_ventas_y_camareros(repositorio):

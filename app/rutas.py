@@ -6,6 +6,7 @@ from flask import Blueprint, current_app, redirect, render_template, request, ur
 from app.administracion import DirectorioPersonalSimulado, ServicioAdministracion
 from app.dominio import ReglaDeNegocioError
 from app.facturacion import ImpresoraSimulada, ServicioFacturacion
+from app.reportes import ServicioReportes
 from app.servicios import ServicioVentas
 
 bp = Blueprint("ventas", __name__)
@@ -117,3 +118,19 @@ def asignar_mesa():
     except (ValueError, ReglaDeNegocioError) as e:
         return render_template("error.html", mensaje=f"Asignación inválida. {e}"), 400
     return redirect(url_for("ventas.ver_administracion"))
+
+
+@bp.get("/reportes/ventas")
+def reporte_ventas():
+    inicio_txt = request.args.get("inicio", "")
+    fin_txt = request.args.get("fin", "")
+    if not inicio_txt and not fin_txt:
+        return render_template("reporte.html", resumen=None, inicio="", fin="", error=None)
+    try:
+        inicio, fin = datetime.fromisoformat(inicio_txt), datetime.fromisoformat(fin_txt)
+    except ValueError:
+        return render_template("reporte.html", resumen=None, inicio=inicio_txt, fin=fin_txt,
+                               error="Las fechas del periodo no son válidas."), 400
+    resumen = ServicioReportes(current_app.config["REPOSITORIO"]).resumen_ventas(inicio, fin)
+    return render_template("reporte.html", resumen=resumen, inicio=inicio_txt, fin=fin_txt,
+                           error=None)
