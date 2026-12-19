@@ -57,6 +57,21 @@ class ComprobanteEntidad(Base):
     estado: Mapped[str] = mapped_column(String(20))
 
 
+class MesaEntidad(Base):
+    __tablename__ = "mesas"
+    numero: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+
+class AsignacionEntidad(Base):
+    __tablename__ = "asignaciones_mesa"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mesa: Mapped[int] = mapped_column(ForeignKey("mesas.numero"))
+    camarero_dni: Mapped[str] = mapped_column(String(15))
+    camarero_nombre: Mapped[str] = mapped_column(String(120))
+    inicio: Mapped[datetime] = mapped_column(DateTime)
+    fin: Mapped[datetime] = mapped_column(DateTime)
+
+
 def crear_motor(url: str):
     """Motor SQLAlchemy; SQLite en memoria comparte una sola conexión entre sesiones."""
     if url == "sqlite://":
@@ -144,6 +159,47 @@ class Repositorio:
         with Session(self.motor) as sesion:
             filas = sesion.scalars(select(ComprobanteEntidad).order_by(ComprobanteEntidad.id))
             return [self._a_comprobante(f) for f in filas]
+
+    def ventas_por_mesa(self, inicio: datetime, fin: datetime) -> list[tuple[int, Decimal]]:
+        """Pares (mesa, total) de los comprobantes emitidos en el periodo (RF-06)."""
+        with Session(self.motor) as sesion:
+            consulta = (select(PedidoEntidad.mesa, ComprobanteEntidad.total)
+                        .join(PedidoEntidad, PedidoEntidad.id == ComprobanteEntidad.pedido_id)
+                        .where(ComprobanteEntidad.fecha_hora >= inicio,
+                               ComprobanteEntidad.fecha_hora <= fin)
+                        .order_by(PedidoEntidad.mesa, ComprobanteEntidad.id))
+            return [(mesa, Decimal(total)) for mesa, total in sesion.execute(consulta)]
+
+    # --- mesas y asignaciones (RF-05) ---
+    def guardar_mesas(self, mesas) -> None:
+        with Session(self.motor) as sesion:
+            for mesa in mesas:
+                sesion.merge(MesaEntidad(numero=mesa.numero))
+            sesion.commit()
+
+    def listar_mesas(self) -> list:
+        from app.administracion import Mesa
+        with Session(self.motor) as sesion:
+            filas = sesion.scalars(select(MesaEntidad).order_by(MesaEntidad.numero))
+            return [Mesa(f.numero) for f in filas]
+
+    def guardar_asignacion(self, asignacion):
+        with Session(self.motor) as sesion:
+            entidad = AsignacionEntidad(mesa=asignacion.mesa, camarero_dni=asignacion.camarero_dni,
+                                        camarero_nombre=asignacion.camarero_nombre,
+                                        inicio=asignacion.inicio, fin=asignacion.fin)
+            sesion.add(entidad)
+            sesion.commit()
+            asignacion.id = entidad.id
+            return asignacion
+
+    def listar_asignaciones(self) -> list:
+        from app.administracion import AsignacionMesa
+        with Session(self.motor) as sesion:
+            filas = sesion.scalars(select(AsignacionEntidad).order_by(AsignacionEntidad.id))
+            return [AsignacionMesa(mesa=f.mesa, camarero_dni=f.camarero_dni,
+                                   camarero_nombre=f.camarero_nombre, inicio=f.inicio,
+                                   fin=f.fin, id=f.id) for f in filas]
 
     # --- traducción entidad → dominio ---
     @staticmethod
