@@ -10,4 +10,10 @@
   {% endfor %}
 </table>
 <p class="total">Presupuesto inicial: S/ {{ '%.2f' % pedido.importe_inicial() }}</p>
+{% if pedido.estado != 'Facturado' %}
+<form method="post" action="{{ url_for('ventas.emitir_comprobante', pedido_id=pedido.id) }}">
+  <label>Comprobante <select name="tipo"><option>Boleta</option><option>Factura</option></select></label>
+  <button type="submit">Pedir la cuenta y emitir</button>
+</form>
+{% endif %}
 {% endblock %}
