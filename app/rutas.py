@@ -3,6 +3,7 @@ from datetime import datetime
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
+from app.administracion import DirectorioPersonalSimulado, ServicioAdministracion
 from app.dominio import ReglaDeNegocioError
 from app.facturacion import ImpresoraSimulada, ServicioFacturacion
 from app.servicios import ServicioVentas
@@ -19,6 +20,11 @@ def facturacion() -> ServicioFacturacion:
     impresora = current_app.config.setdefault("IMPRESORA", ImpresoraSimulada())
     return ServicioFacturacion(current_app.config["REPOSITORIO"], impresora,
                                current_app.config.get("RELOJ", datetime.now))
+
+
+def administracion() -> ServicioAdministracion:
+    directorio = current_app.config.setdefault("DIRECTORIO", DirectorioPersonalSimulado())
+    return ServicioAdministracion(current_app.config["REPOSITORIO"], directorio)
 
 
 @bp.get("/")
@@ -82,3 +88,32 @@ def reimprimir(comprobante_id: int):
     except ReglaDeNegocioError as e:
         return render_template("error.html", mensaje=str(e)), 404
     return redirect(url_for("ventas.ver_comprobante", comprobante_id=comprobante_id))
+
+
+@bp.get("/administracion")
+def ver_administracion():
+    repo = current_app.config["REPOSITORIO"]
+    return render_template("administracion.html", mesas=repo.listar_mesas(),
+                           asignaciones=repo.listar_asignaciones(), error=None)
+
+
+@bp.post("/administracion/mesas")
+def configurar_mesas():
+    try:
+        administracion().configurar_mesas(int(request.form.get("numero_mesas", "")))
+    except (ValueError, ReglaDeNegocioError) as e:
+        return render_template("error.html", mensaje=f"Número de mesas inválido. {e}"), 400
+    return redirect(url_for("ventas.ver_administracion"))
+
+
+@bp.post("/administracion/asignaciones")
+def asignar_mesa():
+    datos = request.form
+    try:
+        administracion().asignar_mesa(
+            mesa=int(datos.get("mesa", "")), camarero_dni=datos.get("camarero_dni", ""),
+            inicio=datetime.fromisoformat(datos.get("inicio", "")),
+            fin=datetime.fromisoformat(datos.get("fin", "")))
+    except (ValueError, ReglaDeNegocioError) as e:
+        return render_template("error.html", mensaje=f"Asignación inválida. {e}"), 400
+    return redirect(url_for("ventas.ver_administracion"))

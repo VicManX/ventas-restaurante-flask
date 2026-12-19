@@ -8,7 +8,7 @@
 </head>
 <body>
   <header><h1>Sabores del Valle · Ventas</h1>
-    <nav><a href="{{ url_for('ventas.menu') }}">Menú y pedido</a></nav></header>
+    <nav><a href="{{ url_for('ventas.menu') }}">Menú y pedido</a> · <a href="{{ url_for('ventas.ver_administracion') }}">Mesas y camareros</a></nav></header>
   <main>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     {% block contenido %}{% endblock %}
